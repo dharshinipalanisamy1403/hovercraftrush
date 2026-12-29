@@ -32,6 +32,7 @@
   const LANE_WIDTH = 420;
   const LANE_LEFT = (WIDTH - LANE_WIDTH) / 2;
   const LANE_RIGHT = LANE_LEFT + LANE_WIDTH;
+  const MAX_COLLISIONS = 3;
   const STORAGE_KEY = "hovercraft_rush_best";
 
   const keys = new Set();
@@ -44,6 +45,7 @@
   let distance = 0;
   let level = 1;
   let levelTargetDistance = 400;
+  let collisions = 0;
   let crashed = false;
   let worldSpeed = 280;
   let elapsed = 0;
@@ -90,6 +92,7 @@
     distance = 0;
     level = 1;
     levelTargetDistance = 400;
+    collisions = 0;
     crashed = false;
     worldSpeed = 280;
     elapsed = 0;
@@ -153,6 +156,24 @@
       state = "playing";
       setOverlay(null);
     }
+  }
+
+  function handleCollision() {
+    if (player.invuln > 0) return;
+
+    collisions += 1;
+    player.shield = Math.max(0, 100 - (collisions / MAX_COLLISIONS) * 100);
+    shakeTime = 0.3;
+    spawnParticles(player.x, player.y, "#fbbf24", 16, 240);
+    spawnParticles(player.x, player.y, "#f43f5e", 14, 200);
+
+    if (collisions >= MAX_COLLISIONS) {
+      registerCrash();
+      return;
+    }
+
+    player.invuln = 1.0;
+    updateHUD();
   }
 
   function registerCrash() {
@@ -397,10 +418,17 @@
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
-    // Register a crash if hovercraft crosses the left or right track boundary
-    if (player.x - player.radius < LANE_LEFT || player.x + player.radius > LANE_RIGHT) {
-      registerCrash();
-      return;
+    // Register a collision if hovercraft crosses the left or right track boundary
+    if (player.x - player.radius < LANE_LEFT) {
+      player.x = LANE_LEFT + player.radius + 4;
+      player.vx = Math.max(0, player.vx);
+      handleCollision();
+      if (state !== "playing") return;
+    } else if (player.x + player.radius > LANE_RIGHT) {
+      player.x = LANE_RIGHT - player.radius - 4;
+      player.vx = Math.min(0, player.vx);
+      handleCollision();
+      if (state !== "playing") return;
     }
 
     const padY = 28;
@@ -474,8 +502,10 @@
       }
 
       if (hit) {
-        registerCrash();
-        return;
+        handleCollision();
+        if (state !== "playing") return;
+        obstacles.splice(i, 1);
+        continue;
       }
 
       // Award points & distance when the player successfully passes an obstacle
