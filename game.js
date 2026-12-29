@@ -146,52 +146,73 @@
   }
 
   function spawnObstacle() {
-    const roll = Math.random();
-    if (roll < 0.5) {
-      // Moving or static plasma mine
-      const r = 15 + Math.random() * 8;
-      obstacles.push({
-        type: "mine",
-        x: LANE_LEFT + 34 + Math.random() * (LANE_WIDTH - 68),
-        y: -r - 20,
-        r,
-        vx: (Math.random() - 0.5) * 95,
-        pulse: Math.random() * Math.PI * 2,
-      });
-    } else if (roll < 0.85) {
-      // Horizontal barrier block
-      const w = 75 + Math.random() * 85;
-      const h = 24 + Math.random() * 14;
-      obstacles.push({
-        type: "barrier",
-        x: LANE_LEFT + 16 + Math.random() * (LANE_WIDTH - 32 - w),
-        y: -h - 20,
-        w,
-        h,
-      });
-    } else {
-      // Dual-side chicane barriers leaving a steering gap in the middle
-      const gapW = 135;
-      const gapX = LANE_LEFT + 30 + Math.random() * (LANE_WIDTH - 60 - gapW);
-      const h = 24;
+    const pattern = Math.random();
+
+    if (pattern < 0.28) {
+      // Narrow passage: roadblock on one side + block/cone on the other
+      const gapW = 105;
+      const gapX = LANE_LEFT + 36 + Math.random() * (LANE_WIDTH - 72 - gapW);
       if (gapX - LANE_LEFT > 24) {
         obstacles.push({
-          type: "barrier",
-          x: LANE_LEFT + 8,
-          y: -h - 20,
-          w: gapX - LANE_LEFT - 8,
-          h,
+          type: "roadblock",
+          x: LANE_LEFT + 6,
+          y: -36,
+          w: gapX - LANE_LEFT - 6,
+          h: 26,
         });
       }
       if (LANE_RIGHT - (gapX + gapW) > 24) {
         obstacles.push({
           type: "barrier",
           x: gapX + gapW,
-          y: -h - 20,
-          w: LANE_RIGHT - (gapX + gapW) - 8,
-          h,
+          y: -36,
+          w: LANE_RIGHT - (gapX + gapW) - 6,
+          h: 24,
         });
       }
+    } else if (pattern < 0.54) {
+      // Center island block: forces player into left or right narrow passage
+      const w = 110 + Math.random() * 50;
+      const h = 44 + Math.random() * 20;
+      obstacles.push({
+        type: "block",
+        x: LANE_LEFT + (LANE_WIDTH - w) / 2 + (Math.random() - 0.5) * 40,
+        y: -h - 20,
+        w,
+        h,
+      });
+    } else if (pattern < 0.78) {
+      // Cone funnel: two cones narrowing the lane
+      const gapW = 100;
+      const centerX = LANE_LEFT + 90 + Math.random() * (LANE_WIDTH - 180);
+      obstacles.push({
+        type: "cone",
+        x: centerX - gapW / 2 - 14,
+        y: -24,
+        r: 14,
+      });
+      obstacles.push({
+        type: "cone",
+        x: centerX + gapW / 2 + 14,
+        y: -24,
+        r: 14,
+      });
+    } else {
+      // Staggered slalom: barrier + cone
+      const onLeft = Math.random() < 0.5;
+      obstacles.push({
+        type: "barrier",
+        x: onLeft ? LANE_LEFT + 10 : LANE_RIGHT - 150,
+        y: -30,
+        w: 140,
+        h: 22,
+      });
+      obstacles.push({
+        type: "cone",
+        x: onLeft ? LANE_RIGHT - 55 : LANE_LEFT + 55,
+        y: -95,
+        r: 14,
+      });
     }
   }
 
@@ -312,18 +333,13 @@
       orbTimer = 1.1 + Math.random() * 0.9;
     }
 
-    // Update obstacles
+    // Update obstacles (stationary on track, scrolling with world speed)
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
       o.y += activeWorldSpeed * dt;
-      if (o.type === "mine") {
-        o.x += o.vx * dt;
-        o.pulse += dt * 5;
-        if (o.x < LANE_LEFT + 24 || o.x > LANE_RIGHT - 24) o.vx *= -1;
-      }
 
       let hit = false;
-      if (o.type === "mine") {
+      if (o.type === "cone") {
         const dx = player.x - o.x;
         const dy = player.y - o.y;
         hit = dx * dx + dy * dy < (player.radius + o.r) * (player.radius + o.r);
@@ -610,19 +626,41 @@
     // Obstacles
     for (const o of obstacles) {
       ctx.save();
-      if (o.type === "mine") {
-        ctx.fillStyle = "#f43f5e";
-        ctx.shadowColor = "#f43f5e";
-        ctx.shadowBlur = 14;
+      if (o.type === "cone") {
+        ctx.fillStyle = "#fb923c";
+        ctx.shadowColor = "#f97316";
+        ctx.shadowBlur = 12;
         ctx.beginPath();
         ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = "#ffe4e6";
+        ctx.fillStyle = "#fff7ed";
         ctx.beginPath();
-        ctx.arc(o.x, o.y, o.r * 0.35, 0, Math.PI * 2);
+        ctx.arc(o.x, o.y, o.r * 0.45, 0, Math.PI * 2);
         ctx.fill();
+      } else if (o.type === "block") {
+        ctx.fillStyle = "#334155";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = 10;
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+      } else if (o.type === "roadblock") {
+        ctx.fillStyle = "#450a0a";
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "#f43f5e";
+        ctx.shadowBlur = 12;
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+
+        // Warning lights on roadblock
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(o.x + 6, o.y + o.h / 2 - 3, 8, 6);
+        ctx.fillRect(o.x + o.w - 14, o.y + o.h / 2 - 3, 8, 6);
       } else {
+        // barrier
         ctx.fillStyle = "#1e293b";
         ctx.strokeStyle = "#f97316";
         ctx.lineWidth = 2.5;
