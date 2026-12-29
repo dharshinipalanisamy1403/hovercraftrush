@@ -26,6 +26,73 @@
   const restartBtn = document.getElementById("restart-btn");
   const btnLeft = document.getElementById("btn-left");
   const btnRight = document.getElementById("btn-right");
+  const soundBtn = document.getElementById("sound-btn");
+
+  // Web Audio API Sound Effects
+  let soundEnabled = true;
+  let audioCtx = null;
+  let lastMoveSound = 0;
+
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type = "sine", volume = 0.12, endFreq = null) {
+    if (!soundEnabled) return;
+    const ctxAudio = getAudioCtx();
+    if (!ctxAudio) return;
+
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctxAudio.currentTime);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, ctxAudio.currentTime + duration);
+    }
+
+    gain.gain.setValueAtTime(volume, ctxAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctxAudio.currentTime + duration);
+
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start();
+    osc.stop(ctxAudio.currentTime + duration);
+  }
+
+  const sfx = {
+    move() {
+      const now = performance.now();
+      if (now - lastMoveSound < 110) return;
+      lastMoveSound = now;
+      playTone(140, 0.08, "triangle", 0.04, 180);
+    },
+    pass() {
+      playTone(440, 0.07, "sine", 0.07, 560);
+    },
+    bonus() {
+      playTone(587, 0.09, "sine", 0.1, 880);
+      setTimeout(() => playTone(880, 0.12, "triangle", 0.1, 1175), 60);
+    },
+    collision() {
+      playTone(160, 0.22, "sawtooth", 0.16, 45);
+    },
+    levelComplete() {
+      playTone(523, 0.12, "triangle", 0.12);
+      setTimeout(() => playTone(659, 0.12, "triangle", 0.12), 110);
+      setTimeout(() => playTone(784, 0.22, "triangle", 0.14), 220);
+    },
+    gameOver() {
+      playTone(300, 0.18, "sawtooth", 0.12, 180);
+      setTimeout(() => playTone(180, 0.3, "sawtooth", 0.12, 85), 160);
+    },
+  };
 
   const WIDTH = canvas.width;
   const HEIGHT = canvas.height;
@@ -134,6 +201,7 @@
 
   function completeLevel() {
     state = "levelcomplete";
+    sfx.levelComplete();
     completeLevelEl.textContent = level;
     completeScoreEl.textContent = Math.floor(score);
     setOverlay("levelcomplete");
@@ -184,12 +252,14 @@
       return;
     }
 
+    sfx.collision();
     player.invuln = 1.0;
     updateHUD();
   }
 
   function failByTimeout() {
     crashed = true;
+    sfx.gameOver();
     player.vx = 0;
     player.vy = 0;
     worldSpeed = 0;
@@ -199,6 +269,8 @@
 
   function registerCrash() {
     crashed = true;
+    sfx.collision();
+    sfx.gameOver();
     player.vx = 0;
     player.vy = 0;
     worldSpeed = 0;
@@ -493,6 +565,10 @@
     if (keys.has("ArrowLeft") || keys.has("KeyA")) ax -= 1;
     if (keys.has("ArrowRight") || keys.has("KeyD")) ax += 1;
 
+    if (ax !== 0 || ay !== 0 || boosting) {
+      sfx.move();
+    }
+
     const accel = boosting ? 1500 : 1150;
     player.vx += ax * accel * dt;
     player.vy += ay * accel * dt;
@@ -632,7 +708,10 @@
         distance += 15;
         if (o.narrowGap) {
           score += 75;
+          sfx.bonus();
           spawnParticles(player.x, player.y - 18, "#34d399", 10, 140);
+        } else {
+          sfx.pass();
         }
       }
 
@@ -1047,6 +1126,11 @@
 
   bindTouchButton(btnLeft, "ArrowLeft");
   bindTouchButton(btnRight, "ArrowRight");
+
+  soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? "🔊 ON" : "🔇 OFF";
+  });
 
   // Start render loop
   resetGame();
