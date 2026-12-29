@@ -117,6 +117,14 @@
     }
   }
 
+  function registerCrash() {
+    player.shield = 0;
+    shakeTime = 0.35;
+    spawnParticles(player.x, player.y, "#f43f5e", 28, 260);
+    updateHUD();
+    endGame();
+  }
+
   function endGame() {
     state = "gameover";
     const rounded = Math.floor(score);
@@ -281,16 +289,13 @@
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
-    // Keep inside left and right lane boundaries
-    const padX = 24;
-    const padY = 28;
-    if (player.x < LANE_LEFT + padX) {
-      player.x = LANE_LEFT + padX;
-      player.vx = Math.max(0, player.vx);
-    } else if (player.x > LANE_RIGHT - padX) {
-      player.x = LANE_RIGHT - padX;
-      player.vx = Math.min(0, player.vx);
+    // Register a crash if hovercraft crosses the left or right track boundary
+    if (player.x - player.radius < LANE_LEFT || player.x + player.radius > LANE_RIGHT) {
+      registerCrash();
+      return;
     }
+
+    const padY = 28;
     if (player.y < padY + 48) {
       player.y = padY + 48;
       player.vy = Math.max(0, player.vy);
@@ -357,19 +362,9 @@
         );
       }
 
-      if (hit && player.invuln <= 0) {
-        player.shield -= 34;
-        player.invuln = 0.8;
-        shakeTime = 0.25;
-        spawnParticles(player.x, player.y, "#f43f5e", 18, 220);
-        obstacles.splice(i, 1);
-        if (player.shield <= 0) {
-          player.shield = 0;
-          updateHUD();
-          endGame();
-          return;
-        }
-        continue;
+      if (hit) {
+        registerCrash();
+        return;
       }
 
       if (o.y > HEIGHT + 80) obstacles.splice(i, 1);
