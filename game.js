@@ -263,7 +263,21 @@
 
     const pattern = Math.random();
 
-    if (pattern < 0.28) {
+    if (pattern < 0.24) {
+      // Horizontally moving barrier with unpredictable yet fair speed changes
+      const w = 72 + Math.random() * 24;
+      const h = 22;
+      const dir = Math.random() < 0.5 ? 1 : -1;
+      obstacles.push({
+        type: "movingBarrier",
+        x: laneLeft + 16 + Math.random() * (laneWidth - 32 - w),
+        y: -h - 20,
+        w,
+        h,
+        vx: dir * (85 + Math.random() * 70),
+        changeTimer: 0.7 + Math.random() * 0.9,
+      });
+    } else if (pattern < 0.46) {
       // Narrow passage: roadblock on one side + barrier on the other
       const gapW = 92;
       const gapX = laneLeft + 28 + Math.random() * (laneWidth - 56 - gapW);
@@ -488,16 +502,45 @@
       orbTimer = 1.1 + Math.random() * 0.9;
     }
 
-    // Update obstacles (stationary on track, scrolling with world speed)
+    // Update obstacles (scrolling with world speed + horizontal movement for movingBarrier)
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
       o.y += activeWorldSpeed * dt;
+
+      if (o.type === "movingBarrier") {
+        o.x += o.vx * dt;
+        o.changeTimer -= dt;
+        if (o.changeTimer <= 0) {
+          o.changeTimer = 0.7 + Math.random() * 0.9;
+          const speed = 80 + Math.random() * 75;
+          o.vx = (Math.random() < 0.5 ? -1 : 1) * speed;
+        }
+        if (o.x < laneLeft + 6) {
+          o.x = laneLeft + 6;
+          o.vx = Math.abs(o.vx);
+        } else if (o.x + o.w > laneRight - 6) {
+          o.x = laneRight - 6 - o.w;
+          o.vx = -Math.abs(o.vx);
+        }
+      }
 
       let hit = false;
       if (o.type === "cone") {
         const dx = player.x - o.x;
         const dy = player.y - o.y;
         hit = dx * dx + dy * dy < (player.radius + o.r) * (player.radius + o.r);
+      } else if (o.type === "movingBarrier") {
+        ctx.fillStyle = "#2e1065";
+        ctx.strokeStyle = "#d946ef";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "#d946ef";
+        ctx.shadowBlur = 12;
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+
+        // Glowing core strip
+        ctx.fillStyle = "#f0abfc";
+        ctx.fillRect(o.x + 8, o.y + o.h / 2 - 2, o.w - 16, 4);
       } else {
         hit = circleRectCollide(
           player.x,
@@ -545,7 +588,19 @@
           player.boost = Math.min(100, player.boost + 35);
           score += 50;
           spawnParticles(orb.x, orb.y, "#fbbf24", 12, 160);
-        } else {
+        } else if (o.type === "movingBarrier") {
+        ctx.fillStyle = "#2e1065";
+        ctx.strokeStyle = "#d946ef";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "#d946ef";
+        ctx.shadowBlur = 12;
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+
+        // Glowing core strip
+        ctx.fillStyle = "#f0abfc";
+        ctx.fillRect(o.x + 8, o.y + o.h / 2 - 2, o.w - 16, 4);
+      } else {
           score += 120;
           spawnParticles(orb.x, orb.y, "#34d399", 12, 160);
         }
@@ -825,6 +880,18 @@
         ctx.fillStyle = "#fbbf24";
         ctx.fillRect(o.x + 6, o.y + o.h / 2 - 3, 8, 6);
         ctx.fillRect(o.x + o.w - 14, o.y + o.h / 2 - 3, 8, 6);
+      } else if (o.type === "movingBarrier") {
+        ctx.fillStyle = "#2e1065";
+        ctx.strokeStyle = "#d946ef";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "#d946ef";
+        ctx.shadowBlur = 12;
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeRect(o.x, o.y, o.w, o.h);
+
+        // Glowing core strip
+        ctx.fillStyle = "#f0abfc";
+        ctx.fillRect(o.x + 8, o.y + o.h / 2 - 2, o.w - 16, 4);
       } else {
         // barrier
         ctx.fillStyle = "#1e293b";
