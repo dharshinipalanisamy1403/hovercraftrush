@@ -51,6 +51,7 @@
   let distance = 0;
   let level = 1;
   let levelTargetDistance = 400;
+  let timeLeft = 0;
   let collisions = 0;
   let crashed = false;
   let worldSpeed = 280;
@@ -98,6 +99,7 @@
     distance = 0;
     level = 1;
     levelTargetDistance = 400;
+    timeLeft = 0;
     updateLaneDimensions();
     collisions = 0;
     crashed = false;
@@ -141,6 +143,7 @@
     level += 1;
     distance = 0;
     levelTargetDistance = level * 400;
+    timeLeft = 30 + level * 5;
     updateLaneDimensions();
     player.x = WIDTH / 2;
     obstacles = [];
@@ -183,6 +186,15 @@
 
     player.invuln = 1.0;
     updateHUD();
+  }
+
+  function failByTimeout() {
+    crashed = true;
+    player.vx = 0;
+    player.vy = 0;
+    worldSpeed = 0;
+    updateHUD();
+    endGame();
   }
 
   function registerCrash() {
@@ -407,7 +419,13 @@
     levelEl.textContent = level;
     scoreEl.textContent = Math.floor(score);
     distanceEl.textContent = `${Math.floor(distance)} / ${levelTargetDistance} m`;
-    timerEl.textContent = formatTime(elapsed);
+    if (level >= 2) {
+      timerEl.textContent = formatTime(timeLeft);
+      timerEl.classList.toggle("timer-warning", timeLeft <= 10);
+    } else {
+      timerEl.textContent = formatTime(elapsed);
+      timerEl.classList.remove("timer-warning");
+    }
     statusEl.textContent = crashed ? "CRASH!" : "CLEAR";
     statusEl.classList.toggle("status-crash", crashed);
     statusEl.classList.toggle("status-clear", !crashed);
@@ -445,6 +463,13 @@
     if (state !== "playing") return;
 
     elapsed += dt;
+    if (level >= 2) {
+      timeLeft = Math.max(0, timeLeft - dt);
+      if (timeLeft <= 0) {
+        failByTimeout();
+        return;
+      }
+    }
     worldSpeed = level === 1 ? 200 : 280 + Math.min(340, (level - 1) * 45 + elapsed * 4);
 
     const boosting =

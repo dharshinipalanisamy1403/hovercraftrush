@@ -101,6 +101,11 @@ body {
   text-shadow: 0 0 10px rgba(244, 63, 94, 0.7);
 }
 
+.hud-value.timer-warning {
+  color: #fbbf24;
+  text-shadow: 0 0 12px rgba(244, 63, 94, 0.85);
+}
+
 .bar-track {
   width: 120px;
   height: 10px;
