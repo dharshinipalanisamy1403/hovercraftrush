@@ -19,9 +19,9 @@
 
   const WIDTH = canvas.width;
   const HEIGHT = canvas.height;
-  const TRACK_TOP = 64;
-  const TRACK_BOTTOM = HEIGHT - 64;
-  const TRACK_HEIGHT = TRACK_BOTTOM - TRACK_TOP;
+  const LANE_WIDTH = 420;
+  const LANE_LEFT = (WIDTH - LANE_WIDTH) / 2;
+  const LANE_RIGHT = LANE_LEFT + LANE_WIDTH;
   const STORAGE_KEY = "hovercraft_rush_best";
 
   const keys = new Set();
@@ -54,18 +54,21 @@
   let particles = [];
   let gridOffset = 0;
 
-  // Parallax stars/lights for the outer futuristic background
-  const bgStars = Array.from({ length: 48 }, () => ({
-    x: Math.random() * WIDTH,
-    y: Math.random() < 0.5
-      ? Math.random() * (TRACK_TOP - 8)
-      : TRACK_BOTTOM + 8 + Math.random() * (HEIGHT - TRACK_BOTTOM - 8),
-    r: 1 + Math.random() * 2,
-    speed: 0.25 + Math.random() * 0.45,
-    color: ["#38bdf8", "#a855f7", "#22d3ee", "#f472b6"][
-      Math.floor(Math.random() * 4)
-    ],
-  }));
+  // Parallax stars/lights for the outer futuristic background (left & right of lane)
+  const bgStars = Array.from({ length: 54 }, () => {
+    const onLeft = Math.random() < 0.5;
+    return {
+      x: onLeft
+        ? Math.random() * (LANE_LEFT - 14)
+        : LANE_RIGHT + 14 + Math.random() * (WIDTH - LANE_RIGHT - 14),
+      y: Math.random() * HEIGHT,
+      r: 1 + Math.random() * 2.2,
+      speed: 0.25 + Math.random() * 0.45,
+      color: ["#38bdf8", "#a855f7", "#22d3ee", "#f472b6"][
+        Math.floor(Math.random() * 4)
+      ],
+    };
+  });
 
   function resetGame() {
     score = 0;
@@ -76,7 +79,7 @@
     orbTimer = 0.9;
 
     player.x = WIDTH / 2;
-    player.y = HEIGHT / 2;
+    player.y = HEIGHT * 0.72;
     player.vx = 0;
     player.vy = 0;
     player.angle = 0;
@@ -143,34 +146,59 @@
   }
 
   function spawnObstacle() {
-    const isMine = Math.random() < 0.55;
-    if (isMine) {
-      const r = 16 + Math.random() * 10;
+    const roll = Math.random();
+    if (roll < 0.5) {
+      // Moving or static plasma mine
+      const r = 15 + Math.random() * 8;
       obstacles.push({
         type: "mine",
-        x: WIDTH + r + 20,
-        y: TRACK_TOP + 26 + Math.random() * (TRACK_HEIGHT - 52),
+        x: LANE_LEFT + 34 + Math.random() * (LANE_WIDTH - 68),
+        y: -r - 20,
         r,
-        vy: (Math.random() - 0.5) * 90,
+        vx: (Math.random() - 0.5) * 95,
         pulse: Math.random() * Math.PI * 2,
       });
-    } else {
-      const w = 28 + Math.random() * 24;
-      const h = 70 + Math.random() * 80;
+    } else if (roll < 0.85) {
+      // Horizontal barrier block
+      const w = 75 + Math.random() * 85;
+      const h = 24 + Math.random() * 14;
       obstacles.push({
         type: "barrier",
-        x: WIDTH + w + 20,
-        y: TRACK_TOP + 14 + Math.random() * (TRACK_HEIGHT - 28 - h),
+        x: LANE_LEFT + 16 + Math.random() * (LANE_WIDTH - 32 - w),
+        y: -h - 20,
         w,
         h,
       });
+    } else {
+      // Dual-side chicane barriers leaving a steering gap in the middle
+      const gapW = 135;
+      const gapX = LANE_LEFT + 30 + Math.random() * (LANE_WIDTH - 60 - gapW);
+      const h = 24;
+      if (gapX - LANE_LEFT > 24) {
+        obstacles.push({
+          type: "barrier",
+          x: LANE_LEFT + 8,
+          y: -h - 20,
+          w: gapX - LANE_LEFT - 8,
+          h,
+        });
+      }
+      if (LANE_RIGHT - (gapX + gapW) > 24) {
+        obstacles.push({
+          type: "barrier",
+          x: gapX + gapW,
+          y: -h - 20,
+          w: LANE_RIGHT - (gapX + gapW) - 8,
+          h,
+        });
+      }
     }
   }
 
   function spawnOrb() {
     orbs.push({
-      x: WIDTH + 30,
-      y: TRACK_TOP + 28 + Math.random() * (TRACK_HEIGHT - 56),
+      x: LANE_LEFT + 32 + Math.random() * (LANE_WIDTH - 64),
+      y: -30,
       r: 11,
       kind: Math.random() < 0.35 ? "boost" : "score",
       phase: Math.random() * Math.PI * 2,
@@ -230,34 +258,34 @@
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
-    // Keep inside track boundaries
-    const padX = 26;
-    const padY = 22;
-    if (player.x < padX) {
-      player.x = padX;
+    // Keep inside left and right lane boundaries
+    const padX = 24;
+    const padY = 28;
+    if (player.x < LANE_LEFT + padX) {
+      player.x = LANE_LEFT + padX;
       player.vx = Math.max(0, player.vx);
-    } else if (player.x > WIDTH - padX) {
-      player.x = WIDTH - padX;
+    } else if (player.x > LANE_RIGHT - padX) {
+      player.x = LANE_RIGHT - padX;
       player.vx = Math.min(0, player.vx);
     }
-    if (player.y < TRACK_TOP + padY) {
-      player.y = TRACK_TOP + padY;
+    if (player.y < padY + 48) {
+      player.y = padY + 48;
       player.vy = Math.max(0, player.vy);
-    } else if (player.y > TRACK_BOTTOM - padY) {
-      player.y = TRACK_BOTTOM - padY;
+    } else if (player.y > HEIGHT - padY) {
+      player.y = HEIGHT - padY;
       player.vy = Math.min(0, player.vy);
     }
 
-    player.angle = Math.max(-0.35, Math.min(0.35, player.vy * 0.0011));
+    player.angle = Math.max(-0.35, Math.min(0.35, player.vx * 0.0011));
     if (player.invuln > 0) player.invuln -= dt;
     if (shakeTime > 0) shakeTime -= dt;
 
-    // Thruster exhaust
+    // Thruster exhaust (downward)
     particles.push({
-      x: player.x - 18,
-      y: player.y + (Math.random() - 0.5) * 8,
-      vx: -activeWorldSpeed * 0.65 - Math.random() * 60,
-      vy: (Math.random() - 0.5) * 40,
+      x: player.x + (Math.random() - 0.5) * 10,
+      y: player.y + 22,
+      vx: (Math.random() - 0.5) * 40,
+      vy: activeWorldSpeed * 0.65 + Math.random() * 60,
       life: 0.22,
       maxLife: 0.22,
       size: boosting ? 5 : 3.2,
@@ -267,8 +295,8 @@
     // Scroll grid & outer background stars
     gridOffset = (gridOffset + activeWorldSpeed * dt) % 96;
     for (const s of bgStars) {
-      s.x -= activeWorldSpeed * s.speed * dt;
-      if (s.x < -10) s.x = WIDTH + 10;
+      s.y += activeWorldSpeed * s.speed * dt;
+      if (s.y > HEIGHT + 10) s.y = -10;
     }
 
     // Spawn obstacles & orbs
@@ -287,11 +315,11 @@
     // Update obstacles
     for (let i = obstacles.length - 1; i >= 0; i--) {
       const o = obstacles[i];
-      o.x -= activeWorldSpeed * dt;
+      o.y += activeWorldSpeed * dt;
       if (o.type === "mine") {
-        o.y += o.vy * dt;
+        o.x += o.vx * dt;
         o.pulse += dt * 5;
-        if (o.y < TRACK_TOP + 22 || o.y > TRACK_BOTTOM - 22) o.vy *= -1;
+        if (o.x < LANE_LEFT + 24 || o.x > LANE_RIGHT - 24) o.vx *= -1;
       }
 
       let hit = false;
@@ -326,13 +354,13 @@
         continue;
       }
 
-      if (o.x < -120) obstacles.splice(i, 1);
+      if (o.y > HEIGHT + 80) obstacles.splice(i, 1);
     }
 
     // Update orbs
     for (let i = orbs.length - 1; i >= 0; i--) {
       const orb = orbs[i];
-      orb.x -= activeWorldSpeed * 0.9 * dt;
+      orb.y += activeWorldSpeed * 0.9 * dt;
       orb.phase += dt * 4;
 
       const dx = player.x - orb.x;
@@ -350,7 +378,7 @@
         continue;
       }
 
-      if (orb.x < -40) orbs.splice(i, 1);
+      if (orb.y > HEIGHT + 40) orbs.splice(i, 1);
     }
 
     // Update particles
@@ -368,14 +396,14 @@
 
   function drawBackground() {
     // 1. Attractive outer futuristic background
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+    const bgGrad = ctx.createLinearGradient(0, 0, WIDTH, 0);
     bgGrad.addColorStop(0, "#090d1f");
     bgGrad.addColorStop(0.5, "#050711");
     bgGrad.addColorStop(1, "#0b0920");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    // Distant ambient neon bokeh / stars outside the track
+    // Distant ambient neon bokeh / stars outside the lane
     for (const s of bgStars) {
       ctx.save();
       ctx.fillStyle = s.color;
@@ -388,58 +416,56 @@
       ctx.restore();
     }
 
-    // 2. Dark racing track road surface
-    const roadGrad = ctx.createLinearGradient(0, TRACK_TOP, 0, TRACK_BOTTOM);
+    // 2. Narrow racing lane dark road surface
+    const roadGrad = ctx.createLinearGradient(LANE_LEFT, 0, LANE_RIGHT, 0);
     roadGrad.addColorStop(0, "#0c1220");
     roadGrad.addColorStop(0.5, "#111827");
     roadGrad.addColorStop(1, "#0c1220");
     ctx.fillStyle = roadGrad;
-    ctx.fillRect(0, TRACK_TOP, WIDTH, TRACK_HEIGHT);
+    ctx.fillRect(LANE_LEFT, 0, LANE_WIDTH, HEIGHT);
 
-    // Subtle longitudinal cyber-grid on the road surface
+    // Subtle horizontal cyber-grid lines on the road surface
     ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
     ctx.lineWidth = 1;
-    for (let x = -gridOffset; x < WIDTH; x += 48) {
+    for (let y = (gridOffset % 48) - 48; y < HEIGHT; y += 48) {
       ctx.beginPath();
-      ctx.moveTo(x, TRACK_TOP);
-      ctx.lineTo(x, TRACK_BOTTOM);
+      ctx.moveTo(LANE_LEFT, y);
+      ctx.lineTo(LANE_RIGHT, y);
       ctx.stroke();
     }
 
-    // Dashed lane dividers
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+    // Road markings: dashed lane dividers (3 sub-lanes)
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
     ctx.lineWidth = 2;
     ctx.setLineDash([28, 28]);
-    ctx.lineDashOffset = gridOffset;
+    ctx.lineDashOffset = -gridOffset;
     for (let i = 1; i <= 2; i++) {
-      const laneY = TRACK_TOP + (TRACK_HEIGHT / 3) * i;
+      const laneX = LANE_LEFT + (LANE_WIDTH / 3) * i;
       ctx.beginPath();
-      ctx.moveTo(0, laneY);
-      ctx.lineTo(WIDTH, laneY);
+      ctx.moveTo(laneX, 0);
+      ctx.lineTo(laneX, HEIGHT);
       ctx.stroke();
     }
     ctx.setLineDash([]);
 
-    // 3. Side boundaries & colourful neon lights
+    // 3. Left & Right glowing boundaries + colourful trackside lights
     const lightColors = ["#22d3ee", "#a855f7", "#f43f5e", "#fbbf24"];
-    const segmentW = 48;
+    const segmentH = 48;
 
-    // Glowing side rails
     ctx.save();
     ctx.fillStyle = "#0ea5e9";
     ctx.shadowColor = "#0ea5e9";
     ctx.shadowBlur = 12;
-    ctx.fillRect(0, TRACK_TOP - 3, WIDTH, 4);
+    ctx.fillRect(LANE_LEFT - 3, 0, 4, HEIGHT);
 
     ctx.fillStyle = "#d946ef";
     ctx.shadowColor = "#d946ef";
     ctx.shadowBlur = 12;
-    ctx.fillRect(0, TRACK_BOTTOM - 1, WIDTH, 4);
+    ctx.fillRect(LANE_RIGHT - 1, 0, 4, HEIGHT);
     ctx.restore();
 
-    // Alternating colourful trackside light pylons
     let idx = 0;
-    for (let x = -gridOffset; x < WIDTH + segmentW; x += segmentW) {
+    for (let y = (gridOffset % segmentH) - segmentH; y < HEIGHT + segmentH; y += segmentH) {
       const color = lightColors[idx % lightColors.length];
       idx++;
 
@@ -448,10 +474,10 @@
       ctx.shadowColor = color;
       ctx.shadowBlur = 14;
 
-      // Top boundary light
-      ctx.fillRect(x + 12, TRACK_TOP - 9, 18, 5);
-      // Bottom boundary light
-      ctx.fillRect(x + 12, TRACK_BOTTOM + 4, 18, 5);
+      // Left boundary light
+      ctx.fillRect(LANE_LEFT - 9, y + 12, 5, 18);
+      // Right boundary light
+      ctx.fillRect(LANE_RIGHT + 4, y + 12, 5, 18);
       ctx.restore();
     }
   }
@@ -461,7 +487,7 @@
 
     ctx.save();
     ctx.translate(player.x, player.y);
-    ctx.rotate(player.angle);
+    ctx.rotate(player.angle - Math.PI / 2);
 
     const pulse = 0.85 + Math.sin(elapsed * 8) * 0.15;
 
