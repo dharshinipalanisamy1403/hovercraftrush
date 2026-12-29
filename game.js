@@ -16,6 +16,8 @@
   const startBtn = document.getElementById("start-btn");
   const resumeBtn = document.getElementById("resume-btn");
   const restartBtn = document.getElementById("restart-btn");
+  const btnLeft = document.getElementById("btn-left");
+  const btnRight = document.getElementById("btn-right");
 
   const WIDTH = canvas.width;
   const HEIGHT = canvas.height;
@@ -715,6 +717,26 @@
   startBtn.addEventListener("click", startGame);
   resumeBtn.addEventListener("click", togglePause);
   restartBtn.addEventListener("click", startGame);
+
+  function bindTouchButton(btn, keyCode) {
+    const press = (e) => {
+      e.preventDefault();
+      keys.add(keyCode);
+      btn.classList.add("active");
+    };
+    const release = (e) => {
+      e.preventDefault();
+      keys.delete(keyCode);
+      btn.classList.remove("active");
+    };
+    btn.addEventListener("pointerdown", press);
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointercancel", release);
+    btn.addEventListener("pointerleave", release);
+  }
+
+  bindTouchButton(btnLeft, "ArrowLeft");
+  bindTouchButton(btnRight, "ArrowRight");
 
   // Start render loop
   resetGame();
