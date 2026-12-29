@@ -63,16 +63,24 @@
         <button id="btn-right" class="touch-btn" type="button" aria-label="Steer Right">&#9654;</button>
       </div>
 
-      <!-- Start Overlay -->
+      <!-- Start Overlay (Main Menu) -->
       <div id="start-overlay" class="overlay active">
-        <h1>HOVERCRAFT RUSH</h1>
-        <p class="subtitle">Dodge mines &amp; barriers. Collect energy cells. Ride the drift.</p>
-        <div class="controls-list">
-          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> — Steer &amp; Thrust</div>
-          <div><kbd>Space</kbd> or <kbd>Shift</kbd> — Turbo Boost</div>
-          <div><kbd>P</kbd> — Pause</div>
+        <h1>HOVERCRAFTRUSH</h1>
+        <p class="subtitle">
+          Steer your hovercraft left and right to thread through narrow passages,
+          dodge stationary and moving obstacles, and reach the finish line before time runs out.
+        </p>
+        <div class="menu-actions">
+          <button id="start-btn" class="btn">PLAY</button>
+          <button id="instructions-btn" class="btn btn-secondary" type="button">INSTRUCTIONS</button>
+          <button id="menu-sound-btn" class="btn btn-secondary" type="button">SOUND: ON</button>
         </div>
-        <button id="start-btn" class="btn">LAUNCH</button>
+        <div id="instructions-panel" class="controls-list hidden">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> — Steer &amp; Thrust</div>
+          <div><kbd>◀</kbd> / <kbd>▶</kbd> On-Screen Buttons — Mobile Touch Steering</div>
+          <div><kbd>Space</kbd> or <kbd>Shift</kbd> — Turbo Boost</div>
+          <div><kbd>P</kbd> or <kbd>Esc</kbd> — Pause</div>
+        </div>
       </div>
 
       <!-- Pause Overlay -->

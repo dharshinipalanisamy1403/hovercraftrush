@@ -27,6 +27,9 @@
   const btnLeft = document.getElementById("btn-left");
   const btnRight = document.getElementById("btn-right");
   const soundBtn = document.getElementById("sound-btn");
+  const menuSoundBtn = document.getElementById("menu-sound-btn");
+  const instructionsBtn = document.getElementById("instructions-btn");
+  const instructionsPanel = document.getElementById("instructions-panel");
 
   // Web Audio API Sound Effects
   let soundEnabled = true;
@@ -1127,9 +1130,17 @@
   bindTouchButton(btnLeft, "ArrowLeft");
   bindTouchButton(btnRight, "ArrowRight");
 
-  soundBtn.addEventListener("click", () => {
+  function toggleSound() {
     soundEnabled = !soundEnabled;
     soundBtn.textContent = soundEnabled ? "🔊 ON" : "🔇 OFF";
+    menuSoundBtn.textContent = soundEnabled ? "SOUND: ON" : "SOUND: OFF";
+  }
+
+  soundBtn.addEventListener("click", toggleSound);
+  menuSoundBtn.addEventListener("click", toggleSound);
+
+  instructionsBtn.addEventListener("click", () => {
+    instructionsPanel.classList.toggle("hidden");
   });
 
   // Start render loop
