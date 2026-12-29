@@ -311,7 +311,46 @@
         w,
         h,
       });
-    } else if (pattern < 0.78) {
+    } else if (pattern < 0.72) {
+      // Multiple consecutive narrow passages placed close to each other
+      const gapW = 82;
+      const gateCount = 3;
+      const spacing = 105;
+      let prevGapX = laneLeft + (laneWidth - gapW) / 2;
+
+      for (let g = 0; g < gateCount; g++) {
+        // Alternate left/right shift within fair steering reach
+        const shift = (g % 2 === 0 ? -1 : 1) * (45 + Math.random() * 45);
+        const gapX = Math.max(
+          laneLeft + 18,
+          Math.min(laneRight - 18 - gapW, prevGapX + shift)
+        );
+        prevGapX = gapX;
+        const yPos = -30 - g * spacing;
+
+        if (gapX - laneLeft > 14) {
+          obstacles.push({
+            type: "barrier",
+            x: laneLeft + 6,
+            y: yPos,
+            w: gapX - laneLeft - 6,
+            h: 20,
+            narrowGap: true,
+          });
+        }
+        if (laneRight - (gapX + gapW) > 14) {
+          obstacles.push({
+            type: "barrier",
+            x: gapX + gapW,
+            y: yPos,
+            w: laneRight - (gapX + gapW) - 6,
+            h: 20,
+          });
+        }
+      }
+      // Give slightly extra time before the next spawn so gates don't overlap
+      spawnTimer = 1.1;
+    } else if (pattern < 0.86) {
       // Cone funnel: two cones narrowing the lane
       const gapW = 88;
       const centerX = laneLeft + 75 + Math.random() * (laneWidth - 150);
