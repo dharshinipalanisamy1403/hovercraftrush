@@ -179,6 +179,32 @@
   }
 
   function spawnObstacle() {
+    // Level 1: Beginner training track with wide gaps and simple stationary barriers
+    if (level === 1) {
+      const gapW = 190;
+      const gapX = LANE_LEFT + 28 + Math.random() * (LANE_WIDTH - 56 - gapW);
+      if (gapX - LANE_LEFT > 20) {
+        obstacles.push({
+          type: "barrier",
+          x: LANE_LEFT + 6,
+          y: -30,
+          w: gapX - LANE_LEFT - 6,
+          h: 22,
+          narrowGap: false,
+        });
+      }
+      if (LANE_RIGHT - (gapX + gapW) > 20) {
+        obstacles.push({
+          type: "barrier",
+          x: gapX + gapW,
+          y: -30,
+          w: LANE_RIGHT - (gapX + gapW) - 6,
+          h: 22,
+        });
+      }
+      return;
+    }
+
     const pattern = Math.random();
 
     if (pattern < 0.28) {
@@ -310,8 +336,8 @@
     if (state !== "playing") return;
 
     elapsed += dt;
-    level = 1 + Math.floor(elapsed / 20);
-    worldSpeed = 280 + Math.min(340, elapsed * 9);
+    level = 1 + Math.floor(elapsed / 25);
+    worldSpeed = level === 1 ? 200 : 280 + Math.min(340, (elapsed - 25) * 9);
 
     const boosting =
       (keys.has("Space") || keys.has("ShiftLeft") || keys.has("ShiftRight")) &&
@@ -388,7 +414,10 @@
     spawnTimer -= dt * speedMult;
     if (spawnTimer <= 0) {
       spawnObstacle();
-      spawnTimer = Math.max(0.42, 1.15 - elapsed * 0.012);
+      spawnTimer =
+        level === 1
+          ? 1.65
+          : Math.max(0.45, 1.15 - (elapsed - 25) * 0.012);
     }
 
     orbTimer -= dt;
