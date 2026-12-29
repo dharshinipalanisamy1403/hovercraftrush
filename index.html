@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hovercraft Rush</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <div id="game-screen">
+      <canvas id="game-canvas" width="900" height="560"></canvas>
+
+      <!-- HUD -->
+      <div id="hud">
+        <div class="hud-group">
+          <div class="hud-item">
+            <span class="hud-label">SCORE</span>
+            <span id="score-value" class="hud-value">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">BEST</span>
+            <span id="best-value" class="hud-value">0</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-item">
+            <span class="hud-label">SHIELD</span>
+            <div id="shield-bar" class="bar-track">
+              <div id="shield-fill" class="bar-fill shield"></div>
+            </div>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">BOOST</span>
+            <div id="boost-bar" class="bar-track">
+              <div id="boost-fill" class="bar-fill boost"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Start Overlay -->
+      <div id="start-overlay" class="overlay active">
+        <h1>HOVERCRAFT RUSH</h1>
+        <p class="subtitle">Dodge mines &amp; barriers. Collect energy cells. Ride the drift.</p>
+        <div class="controls-list">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Arrows</kbd> — Steer &amp; Thrust</div>
+          <div><kbd>Space</kbd> or <kbd>Shift</kbd> — Turbo Boost</div>
+          <div><kbd>P</kbd> — Pause</div>
+        </div>
+        <button id="start-btn" class="btn">LAUNCH</button>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="overlay">
+        <h2>PAUSED</h2>
+        <button id="resume-btn" class="btn">RESUME</button>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameover-overlay" class="overlay">
+        <h2>SYSTEMS OFFLINE</h2>
+        <p class="final-score">Score: <span id="final-score-value">0</span></p>
+        <p class="final-best">Best: <span id="final-best-value">0</span></p>
+        <button id="restart-btn" class="btn">PLAY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
