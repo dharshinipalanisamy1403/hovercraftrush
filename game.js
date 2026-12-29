@@ -13,12 +13,16 @@
 
   const startOverlay = document.getElementById("start-overlay");
   const pauseOverlay = document.getElementById("pause-overlay");
+  const levelCompleteOverlay = document.getElementById("levelcomplete-overlay");
   const gameoverOverlay = document.getElementById("gameover-overlay");
+  const completeLevelEl = document.getElementById("complete-level-value");
+  const completeScoreEl = document.getElementById("complete-score-value");
   const finalScoreEl = document.getElementById("final-score-value");
   const finalBestEl = document.getElementById("final-best-value");
 
   const startBtn = document.getElementById("start-btn");
   const resumeBtn = document.getElementById("resume-btn");
+  const nextLevelBtn = document.getElementById("next-level-btn");
   const restartBtn = document.getElementById("restart-btn");
   const btnLeft = document.getElementById("btn-left");
   const btnRight = document.getElementById("btn-right");
@@ -39,6 +43,7 @@
   let score = 0;
   let distance = 0;
   let level = 1;
+  let levelTargetDistance = 400;
   let crashed = false;
   let worldSpeed = 280;
   let elapsed = 0;
@@ -84,6 +89,7 @@
     score = 0;
     distance = 0;
     level = 1;
+    levelTargetDistance = 400;
     crashed = false;
     worldSpeed = 280;
     elapsed = 0;
@@ -110,7 +116,27 @@
   function setOverlay(mode) {
     startOverlay.classList.toggle("active", mode === "start");
     pauseOverlay.classList.toggle("active", mode === "paused");
+    levelCompleteOverlay.classList.toggle("active", mode === "levelcomplete");
     gameoverOverlay.classList.toggle("active", mode === "gameover");
+  }
+
+  function completeLevel() {
+    state = "levelcomplete";
+    completeLevelEl.textContent = level;
+    completeScoreEl.textContent = Math.floor(score);
+    setOverlay("levelcomplete");
+  }
+
+  function startNextLevel() {
+    level += 1;
+    distance = 0;
+    levelTargetDistance = level * 400;
+    obstacles = [];
+    orbs = [];
+    spawnTimer = 0.8;
+    state = "playing";
+    setOverlay(null);
+    updateHUD();
   }
 
   function startGame() {
@@ -297,7 +323,7 @@
   function updateHUD() {
     levelEl.textContent = level;
     scoreEl.textContent = Math.floor(score);
-    distanceEl.textContent = `${Math.floor(distance)} m`;
+    distanceEl.textContent = `${Math.floor(distance)} / ${levelTargetDistance} m`;
     timerEl.textContent = formatTime(elapsed);
     statusEl.textContent = crashed ? "CRASH!" : "CLEAR";
     statusEl.classList.toggle("status-crash", crashed);
@@ -336,8 +362,7 @@
     if (state !== "playing") return;
 
     elapsed += dt;
-    level = 1 + Math.floor(elapsed / 25);
-    worldSpeed = level === 1 ? 200 : 280 + Math.min(340, (elapsed - 25) * 9);
+    worldSpeed = level === 1 ? 200 : 280 + Math.min(340, (level - 1) * 45 + elapsed * 4);
 
     const boosting =
       (keys.has("Space") || keys.has("ShiftLeft") || keys.has("ShiftRight")) &&
@@ -453,11 +478,12 @@
         return;
       }
 
-      // Award points when the player successfully passes an obstacle
+      // Award points & distance when the player successfully passes an obstacle
       const obstacleBottom = o.type === "cone" ? o.y - o.r : o.y;
       if (!o.passed && obstacleBottom > player.y + player.radius) {
         o.passed = true;
         score += 25;
+        distance += 15;
         if (o.narrowGap) {
           score += 75;
           spawnParticles(player.x, player.y - 18, "#34d399", 10, 140);
@@ -503,6 +529,12 @@
     score += dt * 25 * speedMult;
     distance += (activeWorldSpeed * dt) / 10;
     updateHUD();
+
+    if (distance >= levelTargetDistance) {
+      distance = levelTargetDistance;
+      updateHUD();
+      completeLevel();
+    }
   }
 
   function drawBackground() {
@@ -823,6 +855,7 @@
 
   startBtn.addEventListener("click", startGame);
   resumeBtn.addEventListener("click", togglePause);
+  nextLevelBtn.addEventListener("click", startNextLevel);
   restartBtn.addEventListener("click", startGame);
 
   function bindTouchButton(btn, keyCode) {
