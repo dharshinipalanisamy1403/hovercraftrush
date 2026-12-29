@@ -181,6 +181,7 @@
           y: -36,
           w: gapX - LANE_LEFT - 6,
           h: 26,
+          narrowGap: true,
         });
       }
       if (LANE_RIGHT - (gapX + gapW) > 24) {
@@ -212,6 +213,7 @@
         x: centerX - gapW / 2 - 14,
         y: -24,
         r: 14,
+        narrowGap: true,
       });
       obstacles.push({
         type: "cone",
@@ -395,6 +397,17 @@
       if (hit) {
         registerCrash();
         return;
+      }
+
+      // Award points when the player successfully passes an obstacle
+      const obstacleBottom = o.type === "cone" ? o.y - o.r : o.y;
+      if (!o.passed && obstacleBottom > player.y + player.radius) {
+        o.passed = true;
+        score += 25;
+        if (o.narrowGap) {
+          score += 75;
+          spawnParticles(player.x, player.y - 18, "#34d399", 10, 140);
+        }
       }
 
       if (o.y > HEIGHT + 80) obstacles.splice(i, 1);
