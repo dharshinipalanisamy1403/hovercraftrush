@@ -75,7 +75,7 @@
     spawnTimer = 0.6;
     orbTimer = 0.9;
 
-    player.x = 160;
+    player.x = WIDTH / 2;
     player.y = HEIGHT / 2;
     player.vx = 0;
     player.vy = 0;
@@ -463,25 +463,98 @@
     ctx.translate(player.x, player.y);
     ctx.rotate(player.angle);
 
-    // Hover glow
-    ctx.shadowColor = "#38bdf8";
-    ctx.shadowBlur = 16;
+    const pulse = 0.85 + Math.sin(elapsed * 8) * 0.15;
 
-    // Hull
-    ctx.fillStyle = "#0ea5e9";
+    // 1. Glowing hover pads (4 corner energy thrusters)
+    const pads = [
+      { x: 10, y: -15 },
+      { x: 10, y: 15 },
+      { x: -14, y: -16 },
+      { x: -14, y: 16 },
+    ];
+    for (const pad of pads) {
+      ctx.save();
+      ctx.fillStyle = "rgba(34, 211, 238, 0.25)";
+      ctx.shadowColor = "#22d3ee";
+      ctx.shadowBlur = 16 * pulse;
+      ctx.beginPath();
+      ctx.ellipse(pad.x, pad.y, 7, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#67e8f9";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(pad.x, pad.y, 5, 3, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Rear dual thruster glow
+    ctx.save();
+    ctx.fillStyle = "#f59e0b";
+    ctx.shadowColor = "#fbbf24";
+    ctx.shadowBlur = 14;
+    ctx.fillRect(-23, -8, 5, 5);
+    ctx.fillRect(-23, 3, 5, 5);
+    ctx.restore();
+
+    // 3. Futuristic main body & swept wings
+    const hullGrad = ctx.createLinearGradient(-22, 0, 28, 0);
+    hullGrad.addColorStop(0, "#0284c7");
+    hullGrad.addColorStop(0.55, "#38bdf8");
+    hullGrad.addColorStop(1, "#e0f2fe");
+
+    ctx.save();
+    ctx.shadowColor = "#38bdf8";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = hullGrad;
+    ctx.strokeStyle = "#bae6fd";
+    ctx.lineWidth = 1.5;
+
     ctx.beginPath();
-    ctx.moveTo(24, 0);
-    ctx.lineTo(-16, -14);
-    ctx.lineTo(-10, 0);
-    ctx.lineTo(-16, 14);
+    ctx.moveTo(28, 0);       // Sharp front nose
+    ctx.lineTo(8, -10);
+    ctx.lineTo(-10, -18);    // Left wingtip
+    ctx.lineTo(-20, -14);
+    ctx.lineTo(-16, -5);
+    ctx.lineTo(-20, 0);
+    ctx.lineTo(-16, 5);
+    ctx.lineTo(-20, 14);
+    ctx.lineTo(-10, 18);     // Right wingtip
+    ctx.lineTo(8, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. Center spine & clear front nose light
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.moveTo(18, 0);
+    ctx.lineTo(-12, -5);
+    ctx.lineTo(-12, 5);
     ctx.closePath();
     ctx.fill();
 
-    // Cockpit
-    ctx.fillStyle = "#e0f2fe";
+    // Glowing cockpit canopy
+    ctx.save();
+    ctx.fillStyle = "#67e8f9";
+    ctx.shadowColor = "#22d3ee";
+    ctx.shadowBlur = 10;
     ctx.beginPath();
-    ctx.ellipse(2, 0, 9, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(3, 0, 9, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+
+    // Bright front direction beacon
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.shadowColor = "#38bdf8";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(25, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
     ctx.restore();
   }
