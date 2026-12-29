@@ -29,11 +29,17 @@
 
   const WIDTH = canvas.width;
   const HEIGHT = canvas.height;
-  const LANE_WIDTH = 420;
-  const LANE_LEFT = (WIDTH - LANE_WIDTH) / 2;
-  const LANE_RIGHT = LANE_LEFT + LANE_WIDTH;
+  let laneWidth = 420;
+  let laneLeft = (WIDTH - laneWidth) / 2;
+  let laneRight = laneLeft + laneWidth;
   const MAX_COLLISIONS = 3;
   const STORAGE_KEY = "hovercraft_rush_best";
+
+  function updateLaneDimensions() {
+    laneWidth = level === 1 ? 420 : Math.max(260, 420 - (level - 1) * 90);
+    laneLeft = (WIDTH - laneWidth) / 2;
+    laneRight = laneLeft + laneWidth;
+  }
 
   const keys = new Set();
   let bestScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
@@ -76,8 +82,8 @@
     const onLeft = Math.random() < 0.5;
     return {
       x: onLeft
-        ? Math.random() * (LANE_LEFT - 14)
-        : LANE_RIGHT + 14 + Math.random() * (WIDTH - LANE_RIGHT - 14),
+        ? Math.random() * (laneLeft - 14)
+        : laneRight + 14 + Math.random() * (WIDTH - laneRight - 14),
       y: Math.random() * HEIGHT,
       r: 1 + Math.random() * 2.2,
       speed: 0.25 + Math.random() * 0.45,
@@ -92,6 +98,7 @@
     distance = 0;
     level = 1;
     levelTargetDistance = 400;
+    updateLaneDimensions();
     collisions = 0;
     crashed = false;
     worldSpeed = 280;
@@ -134,6 +141,8 @@
     level += 1;
     distance = 0;
     levelTargetDistance = level * 400;
+    updateLaneDimensions();
+    player.x = WIDTH / 2;
     obstacles = [];
     orbs = [];
     spawnTimer = 0.8;
@@ -229,23 +238,23 @@
     // Level 1: Beginner training track with wide gaps and simple stationary barriers
     if (level === 1) {
       const gapW = 190;
-      const gapX = LANE_LEFT + 28 + Math.random() * (LANE_WIDTH - 56 - gapW);
-      if (gapX - LANE_LEFT > 20) {
+      const gapX = laneLeft + 28 + Math.random() * (laneWidth - 56 - gapW);
+      if (gapX - laneLeft > 20) {
         obstacles.push({
           type: "barrier",
-          x: LANE_LEFT + 6,
+          x: laneLeft + 6,
           y: -30,
-          w: gapX - LANE_LEFT - 6,
+          w: gapX - laneLeft - 6,
           h: 22,
           narrowGap: false,
         });
       }
-      if (LANE_RIGHT - (gapX + gapW) > 20) {
+      if (laneRight - (gapX + gapW) > 20) {
         obstacles.push({
           type: "barrier",
           x: gapX + gapW,
           y: -30,
-          w: LANE_RIGHT - (gapX + gapW) - 6,
+          w: laneRight - (gapX + gapW) - 6,
           h: 22,
         });
       }
@@ -255,43 +264,43 @@
     const pattern = Math.random();
 
     if (pattern < 0.28) {
-      // Narrow passage: roadblock on one side + block/cone on the other
-      const gapW = 105;
-      const gapX = LANE_LEFT + 36 + Math.random() * (LANE_WIDTH - 72 - gapW);
-      if (gapX - LANE_LEFT > 24) {
+      // Narrow passage: roadblock on one side + barrier on the other
+      const gapW = 92;
+      const gapX = laneLeft + 28 + Math.random() * (laneWidth - 56 - gapW);
+      if (gapX - laneLeft > 20) {
         obstacles.push({
           type: "roadblock",
-          x: LANE_LEFT + 6,
+          x: laneLeft + 6,
           y: -36,
-          w: gapX - LANE_LEFT - 6,
+          w: gapX - laneLeft - 6,
           h: 26,
           narrowGap: true,
         });
       }
-      if (LANE_RIGHT - (gapX + gapW) > 24) {
+      if (laneRight - (gapX + gapW) > 20) {
         obstacles.push({
           type: "barrier",
           x: gapX + gapW,
           y: -36,
-          w: LANE_RIGHT - (gapX + gapW) - 6,
+          w: laneRight - (gapX + gapW) - 6,
           h: 24,
         });
       }
     } else if (pattern < 0.54) {
       // Center island block: forces player into left or right narrow passage
-      const w = 110 + Math.random() * 50;
+      const w = 90 + Math.random() * 40;
       const h = 44 + Math.random() * 20;
       obstacles.push({
         type: "block",
-        x: LANE_LEFT + (LANE_WIDTH - w) / 2 + (Math.random() - 0.5) * 40,
+        x: laneLeft + (laneWidth - w) / 2 + (Math.random() - 0.5) * 30,
         y: -h - 20,
         w,
         h,
       });
     } else if (pattern < 0.78) {
       // Cone funnel: two cones narrowing the lane
-      const gapW = 100;
-      const centerX = LANE_LEFT + 90 + Math.random() * (LANE_WIDTH - 180);
+      const gapW = 88;
+      const centerX = laneLeft + 75 + Math.random() * (laneWidth - 150);
       obstacles.push({
         type: "cone",
         x: centerX - gapW / 2 - 14,
@@ -310,14 +319,14 @@
       const onLeft = Math.random() < 0.5;
       obstacles.push({
         type: "barrier",
-        x: onLeft ? LANE_LEFT + 10 : LANE_RIGHT - 150,
+        x: onLeft ? laneLeft + 8 : laneRight - 128,
         y: -30,
-        w: 140,
+        w: 120,
         h: 22,
       });
       obstacles.push({
         type: "cone",
-        x: onLeft ? LANE_RIGHT - 55 : LANE_LEFT + 55,
+        x: onLeft ? laneRight - 45 : laneLeft + 45,
         y: -95,
         r: 14,
       });
@@ -326,7 +335,7 @@
 
   function spawnOrb() {
     orbs.push({
-      x: LANE_LEFT + 32 + Math.random() * (LANE_WIDTH - 64),
+      x: laneLeft + 32 + Math.random() * (laneWidth - 64),
       y: -30,
       r: 11,
       kind: Math.random() < 0.35 ? "boost" : "score",
@@ -419,13 +428,13 @@
     player.y += player.vy * dt;
 
     // Register a collision if hovercraft crosses the left or right track boundary
-    if (player.x - player.radius < LANE_LEFT) {
-      player.x = LANE_LEFT + player.radius + 4;
+    if (player.x - player.radius < laneLeft) {
+      player.x = laneLeft + player.radius + 4;
       player.vx = Math.max(0, player.vx);
       handleCollision();
       if (state !== "playing") return;
-    } else if (player.x + player.radius > LANE_RIGHT) {
-      player.x = LANE_RIGHT - player.radius - 4;
+    } else if (player.x + player.radius > laneRight) {
+      player.x = laneRight - player.radius - 4;
       player.vx = Math.min(0, player.vx);
       handleCollision();
       if (state !== "playing") return;
@@ -463,14 +472,14 @@
       if (s.y > HEIGHT + 10) s.y = -10;
     }
 
-    // Spawn obstacles & orbs
+    // Spawn obstacles & orbs (more frequent in Level 2+)
     spawnTimer -= dt * speedMult;
     if (spawnTimer <= 0) {
       spawnObstacle();
       spawnTimer =
         level === 1
           ? 1.65
-          : Math.max(0.45, 1.15 - (elapsed - 25) * 0.012);
+          : Math.max(0.38, 0.85 - (level - 2) * 0.12);
     }
 
     orbTimer -= dt;
@@ -590,20 +599,20 @@
     }
 
     // 2. Narrow racing lane dark road surface
-    const roadGrad = ctx.createLinearGradient(LANE_LEFT, 0, LANE_RIGHT, 0);
+    const roadGrad = ctx.createLinearGradient(laneLeft, 0, laneRight, 0);
     roadGrad.addColorStop(0, "#0c1220");
     roadGrad.addColorStop(0.5, "#111827");
     roadGrad.addColorStop(1, "#0c1220");
     ctx.fillStyle = roadGrad;
-    ctx.fillRect(LANE_LEFT, 0, LANE_WIDTH, HEIGHT);
+    ctx.fillRect(laneLeft, 0, laneWidth, HEIGHT);
 
     // Subtle horizontal cyber-grid lines on the road surface
     ctx.strokeStyle = "rgba(56, 189, 248, 0.06)";
     ctx.lineWidth = 1;
     for (let y = (gridOffset % 48) - 48; y < HEIGHT; y += 48) {
       ctx.beginPath();
-      ctx.moveTo(LANE_LEFT, y);
-      ctx.lineTo(LANE_RIGHT, y);
+      ctx.moveTo(laneLeft, y);
+      ctx.lineTo(laneRight, y);
       ctx.stroke();
     }
 
@@ -613,7 +622,7 @@
     ctx.setLineDash([28, 28]);
     ctx.lineDashOffset = -gridOffset;
     for (let i = 1; i <= 2; i++) {
-      const laneX = LANE_LEFT + (LANE_WIDTH / 3) * i;
+      const laneX = laneLeft + (laneWidth / 3) * i;
       ctx.beginPath();
       ctx.moveTo(laneX, 0);
       ctx.lineTo(laneX, HEIGHT);
@@ -629,12 +638,12 @@
     ctx.fillStyle = "#0ea5e9";
     ctx.shadowColor = "#0ea5e9";
     ctx.shadowBlur = 12;
-    ctx.fillRect(LANE_LEFT - 3, 0, 4, HEIGHT);
+    ctx.fillRect(laneLeft - 3, 0, 4, HEIGHT);
 
     ctx.fillStyle = "#d946ef";
     ctx.shadowColor = "#d946ef";
     ctx.shadowBlur = 12;
-    ctx.fillRect(LANE_RIGHT - 1, 0, 4, HEIGHT);
+    ctx.fillRect(laneRight - 1, 0, 4, HEIGHT);
     ctx.restore();
 
     let idx = 0;
@@ -648,9 +657,9 @@
       ctx.shadowBlur = 14;
 
       // Left boundary light
-      ctx.fillRect(LANE_LEFT - 9, y + 12, 5, 18);
+      ctx.fillRect(laneLeft - 9, y + 12, 5, 18);
       // Right boundary light
-      ctx.fillRect(LANE_RIGHT + 4, y + 12, 5, 18);
+      ctx.fillRect(laneRight + 4, y + 12, 5, 18);
       ctx.restore();
     }
   }
