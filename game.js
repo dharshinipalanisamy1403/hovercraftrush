@@ -2,7 +2,11 @@
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas.getContext("2d");
 
+  const levelEl = document.getElementById("level-value");
   const scoreEl = document.getElementById("score-value");
+  const distanceEl = document.getElementById("distance-value");
+  const timerEl = document.getElementById("timer-value");
+  const statusEl = document.getElementById("status-value");
   const bestEl = document.getElementById("best-value");
   const shieldFill = document.getElementById("shield-fill");
   const boostFill = document.getElementById("boost-fill");
@@ -33,6 +37,9 @@
   let state = "start"; // "start" | "playing" | "paused" | "gameover"
   let lastTime = 0;
   let score = 0;
+  let distance = 0;
+  let level = 1;
+  let crashed = false;
   let worldSpeed = 280;
   let elapsed = 0;
   let shakeTime = 0;
@@ -75,6 +82,9 @@
 
   function resetGame() {
     score = 0;
+    distance = 0;
+    level = 1;
+    crashed = false;
     worldSpeed = 280;
     elapsed = 0;
     shakeTime = 0;
@@ -120,6 +130,7 @@
   }
 
   function registerCrash() {
+    crashed = true;
     player.vx = 0;
     player.vy = 0;
     worldSpeed = 0;
@@ -250,8 +261,21 @@
     });
   }
 
+  function formatTime(sec) {
+    const total = Math.floor(sec);
+    const m = String(Math.floor(total / 60)).padStart(2, "0");
+    const s = String(total % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
   function updateHUD() {
+    levelEl.textContent = level;
     scoreEl.textContent = Math.floor(score);
+    distanceEl.textContent = `${Math.floor(distance)} m`;
+    timerEl.textContent = formatTime(elapsed);
+    statusEl.textContent = crashed ? "CRASH!" : "CLEAR";
+    statusEl.classList.toggle("status-crash", crashed);
+    statusEl.classList.toggle("status-clear", !crashed);
     shieldFill.style.width = `${Math.max(0, player.shield)}%`;
     boostFill.style.width = `${Math.max(0, player.boost)}%`;
   }
@@ -286,6 +310,7 @@
     if (state !== "playing") return;
 
     elapsed += dt;
+    level = 1 + Math.floor(elapsed / 20);
     worldSpeed = 280 + Math.min(340, elapsed * 9);
 
     const boosting =
@@ -447,6 +472,7 @@
     }
 
     score += dt * 25 * speedMult;
+    distance += (activeWorldSpeed * dt) / 10;
     updateHUD();
   }
 

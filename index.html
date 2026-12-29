@@ -13,18 +13,34 @@
 
       <!-- HUD -->
       <div id="hud">
-        <div class="hud-group">
+        <div class="hud-title">HOVERCRAFT RUSH</div>
+        <div class="hud-stats">
+          <div class="hud-item">
+            <span class="hud-label">LEVEL</span>
+            <span id="level-value" class="hud-value">1</span>
+          </div>
           <div class="hud-item">
             <span class="hud-label">SCORE</span>
             <span id="score-value" class="hud-value">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">DISTANCE</span>
+            <span id="distance-value" class="hud-value">0 m</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">TIME</span>
+            <span id="timer-value" class="hud-value">00:00</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">STATUS</span>
+            <span id="status-value" class="hud-value status-clear">CLEAR</span>
           </div>
           <div class="hud-item">
             <span class="hud-label">BEST</span>
             <span id="best-value" class="hud-value">0</span>
           </div>
         </div>
-
-        <div class="hud-group">
+        <div class="hud-bars">
           <div class="hud-item">
             <span class="hud-label">SHIELD</span>
             <div id="shield-bar" class="bar-track">
