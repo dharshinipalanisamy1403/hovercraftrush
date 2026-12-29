@@ -54,6 +54,7 @@
   let obstacles = [];
   let orbs = [];
   let particles = [];
+  let explosionRing = null;
   let gridOffset = 0;
 
   // Parallax stars/lights for the outer futuristic background (left & right of lane)
@@ -92,6 +93,7 @@
     obstacles = [];
     orbs = [];
     particles = [];
+    explosionRing = null;
     updateHUD();
   }
 
@@ -118,9 +120,19 @@
   }
 
   function registerCrash() {
+    player.vx = 0;
+    player.vy = 0;
+    worldSpeed = 0;
     player.shield = 0;
-    shakeTime = 0.35;
-    spawnParticles(player.x, player.y, "#f43f5e", 28, 260);
+    shakeTime = 0.4;
+
+    // Sparks & small explosion
+    spawnParticles(player.x, player.y, "#fbbf24", 24, 320);
+    spawnParticles(player.x, player.y, "#f97316", 20, 240);
+    spawnParticles(player.x, player.y, "#f43f5e", 18, 190);
+    spawnParticles(player.x, player.y, "#ffffff", 12, 360);
+    explosionRing = { x: player.x, y: player.y, r: 8, maxR: 72, alpha: 1 };
+
     updateHUD();
     endGame();
   }
@@ -251,6 +263,24 @@
   }
 
   function update(dt) {
+    // Keep crash sparks, explosion ring, and screen shake animating on gameover
+    if (state === "gameover") {
+      if (shakeTime > 0) shakeTime -= dt;
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      if (explosionRing) {
+        explosionRing.r += 220 * dt;
+        explosionRing.alpha = Math.max(0, 1 - explosionRing.r / explosionRing.maxR);
+        if (explosionRing.alpha <= 0) explosionRing = null;
+      }
+      return;
+    }
+
     if (state !== "playing") return;
 
     elapsed += dt;
@@ -666,6 +696,20 @@
         ctx.fillRect(o.x, o.y, o.w, o.h);
         ctx.strokeRect(o.x, o.y, o.w, o.h);
       }
+      ctx.restore();
+    }
+
+    // Explosion shockwave ring
+    if (explosionRing) {
+      ctx.save();
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 4;
+      ctx.globalAlpha = explosionRing.alpha;
+      ctx.shadowColor = "#f97316";
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(explosionRing.x, explosionRing.y, explosionRing.r, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 
