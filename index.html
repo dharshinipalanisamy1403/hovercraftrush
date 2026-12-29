@@ -86,7 +86,10 @@
       <!-- Pause Overlay -->
       <div id="pause-overlay" class="overlay">
         <h2>PAUSED</h2>
-        <button id="resume-btn" class="btn">RESUME</button>
+        <div class="menu-actions">
+          <button id="resume-btn" class="btn">RESUME</button>
+          <button id="restart-pause-btn" class="btn btn-secondary">RESTART</button>
+        </div>
       </div>
 
       <!-- Level Completed Overlay -->
@@ -96,6 +99,15 @@
         <p class="final-score">Level <span id="complete-level-value">1</span> Cleared</p>
         <p class="final-best">Score: <span id="complete-score-value">0</span></p>
         <button id="next-level-btn" class="btn">NEXT LEVEL</button>
+      </div>
+
+      <!-- Game Completed Overlay -->
+      <div id="gamecomplete-overlay" class="overlay">
+        <h2>GAME COMPLETED!</h2>
+        <p class="subtitle">All sectors cleared. You mastered Hovercraft Rush!</p>
+        <p class="final-score">Final Score: <span id="win-score-value">0</span></p>
+        <p class="final-best">Best: <span id="win-best-value">0</span></p>
+        <button id="play-again-btn" class="btn">PLAY AGAIN</button>
       </div>
 
       <!-- Level Failed Overlay -->

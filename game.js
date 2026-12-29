@@ -14,15 +14,20 @@
   const startOverlay = document.getElementById("start-overlay");
   const pauseOverlay = document.getElementById("pause-overlay");
   const levelCompleteOverlay = document.getElementById("levelcomplete-overlay");
+  const gameCompleteOverlay = document.getElementById("gamecomplete-overlay");
   const gameoverOverlay = document.getElementById("gameover-overlay");
   const completeLevelEl = document.getElementById("complete-level-value");
   const completeScoreEl = document.getElementById("complete-score-value");
+  const winScoreEl = document.getElementById("win-score-value");
+  const winBestEl = document.getElementById("win-best-value");
   const finalScoreEl = document.getElementById("final-score-value");
   const finalBestEl = document.getElementById("final-best-value");
 
   const startBtn = document.getElementById("start-btn");
   const resumeBtn = document.getElementById("resume-btn");
+  const restartPauseBtn = document.getElementById("restart-pause-btn");
   const nextLevelBtn = document.getElementById("next-level-btn");
+  const playAgainBtn = document.getElementById("play-again-btn");
   const restartBtn = document.getElementById("restart-btn");
   const btnLeft = document.getElementById("btn-left");
   const btnRight = document.getElementById("btn-right");
@@ -103,6 +108,7 @@
   let laneLeft = (WIDTH - laneWidth) / 2;
   let laneRight = laneLeft + laneWidth;
   const MAX_COLLISIONS = 3;
+  const MAX_LEVELS = 3;
   const STORAGE_KEY = "hovercraft_rush_best";
 
   function updateLaneDimensions() {
@@ -199,12 +205,27 @@
     startOverlay.classList.toggle("active", mode === "start");
     pauseOverlay.classList.toggle("active", mode === "paused");
     levelCompleteOverlay.classList.toggle("active", mode === "levelcomplete");
+    gameCompleteOverlay.classList.toggle("active", mode === "gamecompleted");
     gameoverOverlay.classList.toggle("active", mode === "gameover");
   }
 
   function completeLevel() {
-    state = "levelcomplete";
     sfx.levelComplete();
+    if (level >= MAX_LEVELS) {
+      state = "gamecompleted";
+      const rounded = Math.floor(score);
+      if (rounded > bestScore) {
+        bestScore = rounded;
+        localStorage.setItem(STORAGE_KEY, String(bestScore));
+      }
+      winScoreEl.textContent = rounded;
+      winBestEl.textContent = bestScore;
+      bestEl.textContent = bestScore;
+      setOverlay("gamecompleted");
+      return;
+    }
+
+    state = "levelcomplete";
     completeLevelEl.textContent = level;
     completeScoreEl.textContent = Math.floor(score);
     setOverlay("levelcomplete");
@@ -1107,7 +1128,9 @@
 
   startBtn.addEventListener("click", startGame);
   resumeBtn.addEventListener("click", togglePause);
+  restartPauseBtn.addEventListener("click", startGame);
   nextLevelBtn.addEventListener("click", startNextLevel);
+  playAgainBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
 
   function bindTouchButton(btn, keyCode) {
